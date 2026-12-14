@@ -4,7 +4,7 @@
 
 **Play against ABENDs and Cats in your browser!**
 
-[Play Live on Cobol.iQ](https://coboliq.com/kingcobol) | [Play on GitHub Pages](https://coboliqcom.github.io/king-cobol-nuke-the-cloud/) | [Cobol.iQ](https://coboliq.com)
+[Play Live in Browser](https://coboliqcom.github.io/king-cobol-nuke-the-cloud/) | [Cobol.iQ](https://coboliq.com)
 
 ---
 
