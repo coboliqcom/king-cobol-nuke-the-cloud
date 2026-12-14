@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>KING COBOL: 03:00 AM Batch — Nuke The Cloud</title>
+<style>
+  :root {
+    --bg: #070b12;
+    --panel: #0e1624;
+    --border: #1e2d44;
+    --green: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --cyan: #38bdf8;
+    --text: #e2e8f0;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(circle at top, #121d30 0%, var(--bg) 75%);
+    color: var(--text);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .arcade-shell {
+    width: 100%;
+    max-width: 980px;
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+  }
+  .top-hud {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 10px 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .brand-title {
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: var(--amber);
+  }
+  .brand-sub {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  .hud-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  button.hud-btn {
+    background: #172338;
+    color: var(--text);
+    border: 1px solid #2b3f60;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  button.hud-btn:hover {
+    background: #21324f;
+    border-color: var(--cyan);
+  }
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #05080f;
+    border: 2px solid #243652;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+  }
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  .kbd {
+    display: inline-block;
+    background: #1a263b;
+    border: 1px solid #33496d;
+    border-radius: 4px;
+    padding: 1px 6px;
+    color: #f8fafc;
+    font-weight: 700;
+  }
+  .touch-pad {
+    display: none;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .touch-group {
+    display: flex;
+    gap: 8px;
+  }
+  .touch-btn {
+    min-width: 58px;
+    height: 46px;
+    border-radius: 8px;
+    border: 1px solid #33496d;
+    background: #18253b;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    touch-action: manipulation;
+  }
+  .touch-btn.nuke {
+    background: #7c2d12;
+    border-color: #f59e0b;
+  }
+  @media (pointer: coarse), (max-width: 760px) {
+    .touch-pad { display: flex; }
+  }
+</style>
+</head>
+<body>
+  <div class="arcade-shell">
+    <div class="top-hud">
+      <div>
+        <div class="brand-title">KING COBOL: 03:00 AM BATCH &mdash; NUKE THE CLOUD</div>
+        <div class="brand-sub">[1/F] Band-Aids vs ABENDs &bull; [2/G] Punch Cards vs Java Cat &bull; [3/H] 9-Track Tape vs Cloud</div>
+      </div>
+      <div class="hud-controls">
+        <button type="button" class="hud-btn" id="btn-sound">SOUND: ON</button>
+        <button type="button" class="hud-btn" id="btn-restart">RESTART</button>
+        <button type="button" class="hud-btn" id="btn-share" style="display:none;border-color:#10b981;color:#6ee7b7;">COPY SHARE TEXT</button>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="game" width="960" height="540"></canvas>
+    </div>
+
+    <div class="touch-pad" id="touch-pad">
+      <div class="touch-group">
+        <button type="button" class="touch-btn" data-key="ArrowLeft">LEFT</button>
+        <button type="button" class="touch-btn" data-key="ArrowRight">RIGHT</button>
+        <button type="button" class="touch-btn" data-key="Space">JUMP</button>
+      </div>
+      <div class="touch-group">
+        <button type="button" class="touch-btn" data-key="KeyF">PATCH</button>
+        <button type="button" class="touch-btn" data-key="KeyG">CARD</button>
+        <button type="button" class="touch-btn" data-key="KeyH">TAPE</button>
+        <button type="button" class="touch-btn nuke" data-key="KeyE">NUKE</button>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div>
+        <span class="kbd">A</span>/<span class="kbd">D</span> Move &nbsp;
+        <span class="kbd">SPACE</span> Jump &nbsp;
+        <span class="kbd">1</span>/<span class="kbd">2</span>/<span class="kbd">3</span> or <span class="kbd">F</span>/<span class="kbd">G</span>/<span class="kbd">H</span> (Band-Aid / Card / Tape) &nbsp;
+        <span class="kbd">E</span> NUKE
+      </div>
+      <div id="share-toast" style="color:#10b981;font-weight:700;"></div>
+    </div>
+    <div style="margin-top:8px;padding-top:8px;border-top:1px solid #1e2d44;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px;">
+      <div style="color:#f59e0b;font-weight:800;letter-spacing:0.03em;">
+        Cobol.iQ = KingCobol Nuke the Cloud &mdash; Play against ABENDs and Cats
+      </div>
+      <div style="color:#94a3b8;">
+        <a href="https://coboliq.com" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:none;font-weight:700;">coboliq.com</a>
+        &nbsp;&bull;&nbsp;
+        <a href="https://github.com/coboliqcom/king-cobol-nuke-the-cloud" target="_blank" rel="noopener noreferrer" style="color:#10b981;text-decoration:none;font-weight:700;">GitHub Source</a>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var canvas = document.getElementById("game");
+  var ctx = canvas.getContext("2d");
+  var W = 960;
+  var H = 540;
+  var GROUND_Y = 486;
+
+  // --- Audio Synthesizer (8-bit WebAudio, zero external assets) ---
+  var audioCtx = null;
+  var soundEnabled = true;
+
+  function ensureAudio() {
+    if (!soundEnabled) return null;
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume();
+    }
+    return audioCtx;
+  }
+
+  function beep(freq, dur, type, vol) {
+    var ac = ensureAudio();
+    if (!ac) return;
+    try {
+      var osc = ac.createOscillator();
+      var gain = ac.createGain();
+      osc.type = type || "square";
+      osc.frequency.setValueAtTime(freq, ac.currentTime);
+      gain.gain.setValueAtTime(vol || 0.08, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ac.destination);
+      osc.start();
+      osc.stop(ac.currentTime + dur);
+    } catch (_e) {}
+  }
+
+  function sfxShoot() { beep(540, 0.06, "square", 0.06); }
+  function sfxJump() { beep(280, 0.11, "triangle", 0.07); }
+  function sfxBandAid() { beep(760, 0.07, "square", 0.07); }
+  function sfxKill() { beep(220, 0.14, "sawtooth", 0.08); }
+  function sfxPickup() { beep(880, 0.09, "triangle", 0.09); setTimeout(function () { beep(1180, 0.11, "triangle", 0.08); }, 60); }
+  function sfxAlarm3AM() {
+    beep(880, 0.14, "sawtooth", 0.10);
+    setTimeout(function () { beep(620, 0.16, "sawtooth", 0.10); }, 160);
+    setTimeout(function () { beep(880, 0.22, "sawtooth", 0.11); }, 340);
+  }
+  function sfxNuke() {
+    beep(140, 0.35, "sawtooth", 0.14);
+    setTimeout(function () { beep(90, 0.45, "square", 0.14); }, 120);
+  }
+  function sfxHurt() { beep(130, 0.18, "sawtooth", 0.11); }
+
+  // --- Arena Geometry: Mainframe Cabinets, Windows, Floor Hatches, Side Pipes ---
+  var platforms = [
+    { x: 0,   y: GROUND_Y, w: W,   h: 54, label: "SYS1.PARMLIB" },
+    { x: 80,  y: 382,      w: 220, h: 18, label: "CICS REGION A" },
+    { x: 660, y: 382,      w: 220, h: 18, label: "CICS REGION B" },
+    { x: 350, y: 315,      w: 260, h: 18, label: "VSAM KSDS BUS" },
+    { x: 140, y: 225,      w: 200, h: 18, label: "IBM Z RACK 01" },
+    { x: 620, y: 225,      w: 200, h: 18, label: "IBM Z RACK 02" },
+    { x: 390, y: 155,      w: 180, h: 18, label: "TAPE VAULT" }
+  ];
+
+  // Spawn points where ABENDs crawl out at 03:00 AM (windows, pipes, floor grates)
+  var portals = [
+    { x: 110, y: 155, kind: "window", label: "3270 WIN", openTimer: 0 },
+    { x: 850, y: 155, kind: "window", label: "3270 WIN", openTimer: 0 },
+    { x: 480, y: 95,  kind: "window", label: "JCL VENT", openTimer: 0 },
+    { x: 36,  y: 444, kind: "pipe",   label: "PIPE-L",   openTimer: 0 },
+    { x: 924, y: 444, kind: "pipe",   label: "PIPE-R",   openTimer: 0 },
+    { x: 250, y: 480, kind: "hatch",  label: "DUMP-01",  openTimer: 0 },
+    { x: 710, y: 480, kind: "hatch",  label: "DUMP-02",  openTimer: 0 }
+  ];
+
+  // --- Game State ---
+  var keys = {};
+  var state = null;
+
+  function resetGame(autoStart) {
+    state = {
+      phase: autoStart ? "playing" : "title", // title | playing | win | gameover
+      tick: 0,
+      // Batch clock: 02:45 AM -> 04:00 AM (75 game minutes; ~1.1 sec per minute => ~82s full shift)
+      // At 03:00 AM (minute 15) the storm triggers!
+      batchMinute: 0,
+      alarm3AMTriggered: false,
+      alarmFlash: 0,
+      screenShake: 0,
+      nukeFlash: 0,
+
+      score: 0,
+      patchedTotal: 0,
+      nukedTotal: 0,
+      cloudsDestroyed: 0,
+      nukeCharge: 35, // 100 = ready to NUKE THE CLOUD
+      weapon: "bandaid", // "bandaid" | "card" | "tape"
+      catsCarded: 0,
+      cloudsTaped: 0,
+
+      player: {
+        x: 465,
+        y: GROUND_Y - 42,
+        w: 30,
+        h: 42,
+        vx: 0,
+        vy: 0,
+        dir: 1,
+        onGround: false,
+        hp: 5,
+        maxHp: 5,
+        invuln: 0,
+        shootCd: 0
+      },
+
+      bullets: [],
+      enemyShots: [],
+      enemies: [],
+      clouds: [],
+      pickups: [],
+      particles: [],
+      popups: []
+    };
+
+    spawnPickup("tape", 480, 118);
+    spawnPickup("coffee", 180, 344);
+    var shareBtn = document.getElementById("btn-share");
+    if (shareBtn) shareBtn.style.display = "none";
+  }
+
+  function addPopup(x, y, text, color) {
+    state.popups.push({ x: x, y: y, text: text, color: color || "#fff", life: 48 });
+  }
+
+  function addParticles(x, y, color, count) {
+    for (var i = 0; i < (count || 8); i++) {
+      state.particles.push({
+        x: x,
+        y: y,
+        vx: (Math.random() - 0.5) * 6,
+        vy: (Math.random() - 0.8) * 6,
+        size: 3 + Math.random() * 4,
+        color: color,
+        life: 24 + Math.random() * 18
+      });
+    }
+  }
+
+  function spawnPickup(kind, x, y) {
+    state.pickups.push({
+      kind: kind, // "tape" | "coffee"
+      x: x,
+      y: y,
+      w: 22,
+      h: 22,
+      bob: Math.random() * 6
+    });
+  }
+
+  function spawnAbend(typeOverride, portalOverride) {
+    var portal = portalOverride || portals[Math.floor(Math.random() * portals.length)];
+    portal.openTimer = 36;
+
+    var roll = Math.random();
+    var kind = typeOverride || (roll < 0.58 ? "S0C7" : (roll < 0.86 ? "S0C4" : "U4038"));
+    var dir = portal.x < W / 2 ? 1 : -1;
+    if (portal.kind === "hatch") dir = Math.random() < 0.5 ? -1 : 1;
+
+    var baseSpeed = kind === "S0C7" ? 2.15 : (kind === "S0C4" ? 2.65 : 1.75);
+    var maxPatches = kind === "U4038" ? 4 : 3;
+
+    state.enemies.push({
+      kind: kind,
+      x: portal.x - 14,
+      y: portal.kind === "hatch" ? portal.y - 30 : portal.y,
+      w: 28,
+      h: 28,
+      vx: dir * (baseSpeed + Math.random() * 0.6),
+      vy: portal.kind === "hatch" ? -7.2 : -2.0,
+      baseSpeed: baseSpeed,
+      patches: 0,
+      maxPatches: maxPatches,
+      patchDecayTimer: 0,
+      stunTimer: 0,
+      bounces: kind === "S0C4",
+      parachute: false,
+      gcTimer: 0,
+      unpatchCd: 0
+    });
+  }
+
+  function spawnCloudDrop(x, y) {
+    var isCat = Math.random() < 0.5;
+    var kind = isCat ? "JAVA CAT" : "CLOUD BRO";
+    var dir = Math.random() < 0.5 ? -1 : 1;
+    state.enemies.push({
+      kind: kind,
+      x: x - 15,
+      y: y,
+      w: 30,
+      h: 30,
+      vx: dir * (isCat ? 2.8 : 1.9),
+      vy: 1.5,
+      baseSpeed: isCat ? 2.8 : 1.9,
+      patches: 0,
+      maxPatches: isCat ? 3 : 4,
+      patchDecayTimer: 0,
+      stunTimer: 0,
+      bounces: isCat,
+      parachute: true,
+      gcTimer: isCat ? 95 : 0,
+      unpatchCd: 60
+    });
+    addPopup(x, y + 10, isCat ? "JAVA CAT DROP!" : "CLOUD EVANGELIST!", isCat ? "#fb923c" : "#38bdf8");
+  }
+
+  function spawnCloud() {
+    var leftSide = Math.random() < 0.5;
+    state.clouds.push({
+      x: leftSide ? -80 : W + 80,
+      y: 64 + Math.random() * 48,
+      w: 84,
+      h: 38,
+      vx: (leftSide ? 1 : -1) * (1.2 + Math.random() * 0.6),
+      hp: 5,
+      patches: 0,
+      fireCd: 75 + Math.floor(Math.random() * 50),
+      label: Math.random() < 0.5 ? "CLOUD 503" : "RDAGENT"
+    });
+  }
+
+  function fireWeapon(weaponOverride) {
+    var p = state.player;
+    if (p.shootCd > 0) return;
+    var wKind = weaponOverride || state.weapon;
+    p.shootCd = wKind === "tape" ? 18 : (wKind === "card" ? 12 : 10);
+    var sizeW = wKind === "tape" ? 18 : (wKind === "card" ? 16 : 14);
+    var sizeH = wKind === "tape" ? 18 : (wKind === "card" ? 10 : 7);
+    var spd = wKind === "card" ? 13.0 : (wKind === "tape" ? 10.2 : 11.5);
+    state.bullets.push({
+      kind: wKind,
+      x: p.x + (p.dir > 0 ? p.w + 2 : -(sizeW + 2)),
+      y: p.y + (wKind === "tape" ? 12 : 16),
+      w: sizeW,
+      h: sizeH,
+      vx: p.dir * spd,
+      vy: 0,
+      life: 75,
+      rot: 0
+    });
+    if (wKind === "card") beep(920, 0.05, "triangle", 0.06);
+    else if (wKind === "tape") beep(310, 0.09, "sawtooth", 0.07);
+    else sfxShoot();
+  }
+
+  function triggerNuke() {
+    if (state.nukeCharge < 100) return;
+    state.nukeCharge = 0;
+    state.nukeFlash = 26;
+    state.screenShake = 20;
+    sfxNuke();
+
+    var cleared = 0;
+    state.enemies.forEach(function (e) {
+      addParticles(e.x + e.w / 2, e.y + e.h / 2, "#10b981", 10);
+      state.score += 120;
+      cleared++;
+    });
+    state.nukedTotal += cleared;
+    state.enemies = [];
+
+    state.clouds.forEach(function (c) {
+      addParticles(c.x + c.w / 2, c.y + c.h / 2, "#f59e0b", 16);
+      state.score += 250;
+      state.cloudsDestroyed++;
+    });
+    state.clouds = [];
+    state.enemyShots = [];
+
+    addPopup(W / 2, 190, "CODETRUTH NUKE! -" + cleared + " ABENDS", "#6ee7b7");
+  }
+
+  function aabb(a, b) {
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function formatBatchClock(minOffset) {
+    var total = 2 * 60 + 45 + Math.floor(minOffset); // starts at 02:45 AM
+    var hh = Math.floor(total / 60);
+    var mm = total % 60;
+    var hhStr = (hh < 10 ? "0" : "") + hh;
+    var mmStr = (mm < 10 ? "0" : "") + mm;
+    return hhStr + ":" + mmStr + " AM";
+  }
+
+  function update() {
+    if (state.phase !== "playing") return;
+    state.tick++;
+
+    // Advance batch clock (~1 minute per 60 frames = 1 sec)
+    state.batchMinute += 1 / 60;
+    if (state.batchMinute >= 15 && !state.alarm3AMTriggered) {
+      state.alarm3AMTriggered = true;
+      state.alarmFlash = 90;
+      state.screenShake = 14;
+      sfxAlarm3AM();
+      addPopup(W / 2, 130, "03:00 AM! BATCH ABEND BREACH!", "#ef4444");
+      // Immediate multi-window burst!
+      for (var b = 0; b < 4; b++) {
+        spawnAbend(null, portals[b % portals.length]);
+      }
+      spawnCloud();
+    }
+
+    // Shift survival win condition at 04:00 AM (minute 75)
+    if (state.batchMinute >= 75) {
+      state.phase = "win";
+      state.score += 1000;
+      sfxPickup();
+      showEndButtons();
+      return;
+    }
+
+    if (state.alarmFlash > 0) state.alarmFlash--;
+    if (state.screenShake > 0) state.screenShake--;
+    if (state.nukeFlash > 0) state.nukeFlash--;
+
+    // Portal open timers
+    portals.forEach(function (pt) {
+      if (pt.openTimer > 0) pt.openTimer--;
+    });
+
+    // Spawner cadence: gentle before 03:00 AM, chaotic multi-hole eruption at >= 03:00 AM
+    var spawnInterval = state.alarm3AMTriggered
+      ? Math.max(46, Math.floor(110 - (state.batchMinute - 15) * 0.9))
+      : 165;
+    if (state.tick % spawnInterval === 0 && state.enemies.length < (state.alarm3AMTriggered ? 18 : 5)) {
+      spawnAbend();
+      if (state.alarm3AMTriggered && Math.random() < 0.35) {
+        spawnAbend();
+      }
+    }
+
+    var cloudInterval = state.alarm3AMTriggered ? 280 : 480;
+    if (state.tick % cloudInterval === 0 && state.clouds.length < (state.alarm3AMTriggered ? 3 : 1)) {
+      spawnCloud();
+    }
+
+    if (state.tick % 240 === 0 && state.pickups.length < 4) {
+      var pf = platforms[1 + Math.floor(Math.random() * (platforms.length - 1))];
+      spawnPickup(Math.random() < 0.7 ? "tape" : "coffee", pf.x + 25 + Math.random() * (pf.w - 50), pf.y - 26);
+    }
+
+    // --- Player Physics ---
+    var p = state.player;
+    if (p.invuln > 0) p.invuln--;
+    if (p.shootCd > 0) p.shootCd--;
+
+    var moveL = keys.ArrowLeft || keys.KeyA;
+    var moveR = keys.ArrowRight || keys.KeyD;
+    if (moveL && !moveR) { p.vx = -4.8; p.dir = -1; }
+    else if (moveR && !moveL) { p.vx = 4.8; p.dir = 1; }
+    else { p.vx *= 0.72; }
+
+    var jumpPressed = keys.Space || keys.ArrowUp || keys.KeyW;
+    if (jumpPressed && p.onGround) {
+      p.vy = -12.6;
+      p.onGround = false;
+      sfxJump();
+    }
+
+    if (keys.KeyF || keys.KeyJ || keys.ControlLeft) {
+      fireWeapon(keys.KeyF ? "bandaid" : null);
+    }
+    if (keys.KeyG) {
+      fireWeapon("card");
+    }
+    if (keys.KeyH) {
+      fireWeapon("tape");
+    }
+    if (keys.KeyE || keys.KeyK || keys.ShiftLeft) {
+      triggerNuke();
+    }
+
+    p.vy = Math.min(13, p.vy + 0.58);
+    p.x += p.vx;
+    if (p.x < 6) p.x = 6;
+    if (p.x + p.w > W - 6) p.x = W - 6 - p.w;
+
+    var prevBottom = p.y + p.h;
+    p.y += p.vy;
+    p.onGround = false;
+
+    for (var i = 0; i < platforms.length; i++) {
+      var pf2 = platforms[i];
+      if (p.vy >= 0 && prevBottom <= pf2.y + 8 && p.y + p.h >= pf2.y &&
+          p.x + p.w - 4 > pf2.x && p.x + 4 < pf2.x + pf2.w) {
+        p.y = pf2.y - p.h;
+        p.vy = 0;
+        p.onGround = true;
+      }
+    }
+
+    // --- Player Projectiles (Band-Aid / Punch Card / 9-Track Tape) ---
+    for (var bi = state.bullets.length - 1; bi >= 0; bi--) {
+      var b = state.bullets[bi];
+      b.x += b.vx;
+      b.y += b.vy;
+      b.rot = (b.rot || 0) + 0.35;
+      b.life--;
+      var hit = false;
+
+      for (var ei = state.enemies.length - 1; ei >= 0; ei--) {
+        var e = state.enemies[ei];
+        if (aabb(b, e)) {
+          hit = true;
+          var isAbend = (e.kind === "S0C7" || e.kind === "S0C4" || e.kind === "U4038");
+          var isCat = (e.kind === "JAVA CAT");
+          var isCloudBro = (e.kind === "CLOUD BRO");
+
+          var effective =
+            (b.kind === "bandaid" && isAbend) ||
+            (b.kind === "card" && isCat) ||
+            (b.kind === "tape" && isCloudBro);
+
+          if (!effective) {
+            // Wrong weapon matchup: minor knockback + clear tactical hint
+            beep(180, 0.05, "sine", 0.04);
+            e.x += (b.vx > 0 ? 6 : -6);
+            addParticles(b.x, b.y, "#94a3b8", 4);
+            var hint = isCat ? "USE [2/G] CARD!" : (isCloudBro ? "USE [3/H] TAPE!" : "USE [1/F] BAND-AID!");
+            addPopup(e.x + 14, e.y - 8, hint, "#94a3b8");
+            break;
+          }
+
+          e.patches++;
+          e.patchDecayTimer = 260;
+          addParticles(b.x, b.y, b.kind === "card" ? "#fde047" : (b.kind === "tape" ? "#f59e0b" : "#f8fafc"), 6);
+
+          var needed = isCat ? 2 : (isCloudBro ? 2 : e.maxPatches);
+          if (e.patches >= needed) {
+            sfxKill();
+            if (isCat) {
+              state.catsCarded++;
+              state.score += 180;
+              addPopup(e.x + 14, e.y, "CARD JAMMED! +180", "#fde047");
+            } else if (isCloudBro) {
+              state.cloudsTaped++;
+              state.score += 220;
+              addPopup(e.x + 14, e.y, "TAPE'D! +220", "#38bdf8");
+            } else {
+              state.patchedTotal++;
+              state.score += 100;
+              addPopup(e.x + 14, e.y, "PATCHED +100", "#6ee7b7");
+            }
+            state.nukeCharge = Math.min(100, state.nukeCharge + 12);
+            addParticles(e.x + e.w / 2, e.y + e.h / 2, "#10b981", 12);
+            state.enemies.splice(ei, 1);
+          } else {
+            sfxBandAid();
+            e.stunTimer = 28;
+            var hitLabel = isCat ? "PUNCH CARD x" : (isCloudBro ? "TAPE HIT x" : "BAND-AID x");
+            addPopup(e.x + 14, e.y - 6, hitLabel + e.patches, "#fef08a");
+          }
+          break;
+        }
+      }
+
+      if (!hit) {
+        for (var ci = state.clouds.length - 1; ci >= 0; ci--) {
+          var cl = state.clouds[ci];
+          if (aabb(b, cl)) {
+            hit = true;
+            if (b.kind !== "tape") {
+              beep(180, 0.05, "sine", 0.04);
+              addParticles(b.x, b.y, "#94a3b8", 4);
+              addPopup(cl.x + 42, cl.y + 42, "USE [3/H] TAPE!", "#f59e0b");
+              break;
+            }
+            cl.hp--;
+            cl.patches++;
+            addParticles(b.x, b.y, "#f59e0b", 8);
+            if (cl.hp <= 0) {
+              sfxKill();
+              state.cloudsDestroyed++;
+              state.cloudsTaped++;
+              state.score += 300;
+              state.nukeCharge = Math.min(100, state.nukeCharge + 20);
+              addParticles(cl.x + cl.w / 2, cl.y + cl.h / 2, "#f59e0b", 18);
+              addPopup(cl.x + 42, cl.y + 18, "CLOUD TAPE'D +300", "#38bdf8");
+              state.clouds.splice(ci, 1);
+            } else {
+              sfxBandAid();
+            }
+            break;
+          }
+        }
+      }
+
+      if (hit || b.life <= 0 || b.x < -30 || b.x > W + 30) {
+        state.bullets.splice(bi, 1);
+      }
+    }
+
+    // --- Enemies (Running ABENDs) ---
+    for (var ei2 = state.enemies.length - 1; ei2 >= 0; ei2--) {
+      var en = state.enemies[ei2];
+
+      // Band-aid glue wears off over time if not finished off!
+      if (en.patches > 0) {
+        en.patchDecayTimer--;
+        if (en.patchDecayTimer <= 0) {
+          en.patches--;
+          en.patchDecayTimer = 200;
+          addPopup(en.x + 14, en.y - 4, "PATCH PEELED!", "#fca5a5");
+        }
+      }
+
+      if (en.kind === "JAVA CAT" && !en.parachute && en.patches < 2) {
+        en.gcTimer--;
+        if (en.gcTimer <= 0 && en.gcTimer > -34) {
+          if (en.gcTimer === 0) addPopup(en.x + 15, en.y - 8, "GC PAUSE...", "#fde047");
+          en.stunTimer = Math.max(en.stunTimer, 2);
+        } else if (en.gcTimer <= -34) {
+          en.gcTimer = 110;
+          en.vy = -10.5; // Post-GC JVM leap!
+        }
+      }
+
+      if (en.kind === "CLOUD BRO" && en.patches === 0) {
+        if (en.unpatchCd > 0) en.unpatchCd--;
+        if (en.unpatchCd === 0) {
+          for (var u = 0; u < state.enemies.length; u++) {
+            var other = state.enemies[u];
+            if (other !== en && other.patches > 0 && Math.abs(other.x - en.x) < 36 && Math.abs(other.y - en.y) < 28) {
+              other.patches--;
+              en.unpatchCd = 95;
+              addPopup(other.x + 14, other.y - 10, "REWRITTEN! PATCH OFF", "#38bdf8");
+              break;
+            }
+          }
+        }
+      }
+
+      if (en.stunTimer > 0) {
+        en.stunTimer--;
+      } else {
+        var speedMult = en.patches === 0 ? 1.0 : (en.patches === 1 ? 0.55 : 0.25);
+        en.x += en.vx * (en.parachute ? 0.45 : speedMult);
+      }
+
+      en.vy = en.parachute ? 1.85 : Math.min(11, en.vy + 0.48);
+      var enPrevBottom = en.y + en.h;
+      en.y += en.vy;
+
+      for (var pi = 0; pi < platforms.length; pi++) {
+        var pl = platforms[pi];
+        if (en.vy >= 0 && enPrevBottom <= pl.y + 8 && en.y + en.h >= pl.y &&
+            en.x + en.w - 3 > pl.x && en.x + 3 < pl.x + pl.w) {
+          en.y = pl.y - en.h;
+          en.parachute = false;
+          en.vy = en.bounces && en.patches < 2 ? (en.kind === "JAVA CAT" ? -9.8 : -8.5) : 0;
+        }
+      }
+
+      if (en.x <= 6) { en.x = 6; en.vx = Math.abs(en.vx); }
+      if (en.x + en.w >= W - 6) { en.x = W - 6 - en.w; en.vx = -Math.abs(en.vx); }
+
+      if (p.invuln === 0 && aabb(p, en)) {
+        // Stomping a heavily band-aided enemy clears it!
+        if (p.vy > 1 && p.y + p.h - p.vy <= en.y + 12) {
+          p.vy = -9.5;
+          sfxKill();
+          state.patchedTotal++;
+          state.score += 120;
+          state.nukeCharge = Math.min(100, state.nukeCharge + 10);
+          addParticles(en.x + 14, en.y + 14, "#10b981", 10);
+          addPopup(en.x + 14, en.y, "STOMP +120", "#6ee7b7");
+          state.enemies.splice(ei2, 1);
+        } else {
+          damagePlayer(en.kind + " ABEND!");
+        }
+      }
+    }
+
+    // --- Outage Clouds & Lightning ---
+    for (var ci2 = 0; ci2 < state.clouds.length; ci2++) {
+      var cld = state.clouds[ci2];
+      cld.x += cld.vx;
+      if (cld.x < 24 && cld.vx < 0) cld.vx = Math.abs(cld.vx);
+      if (cld.x + cld.w > W - 24 && cld.vx > 0) cld.vx = -Math.abs(cld.vx);
+
+      cld.fireCd--;
+      if (cld.fireCd <= 0) {
+        cld.fireCd = state.alarm3AMTriggered ? 85 : 135;
+        if (state.enemies.length < (state.alarm3AMTriggered ? 18 : 6) && Math.random() < 0.45) {
+          spawnCloudDrop(cld.x + cld.w / 2, cld.y + cld.h);
+        } else {
+          state.enemyShots.push({
+            x: cld.x + cld.w / 2 - 5,
+            y: cld.y + cld.h,
+            w: 10,
+            h: 16,
+            vy: 4.4
+          });
+        }
+      }
+    }
+
+    for (var si = state.enemyShots.length - 1; si >= 0; si--) {
+      var sh = state.enemyShots[si];
+      sh.y += sh.vy;
+      if (p.invuln === 0 && aabb(p, sh)) {
+        damagePlayer("CLOUD 503!");
+        state.enemyShots.splice(si, 1);
+        continue;
+      }
+      if (sh.y > GROUND_Y) {
+        addParticles(sh.x + 5, GROUND_Y, "#f59e0b", 4);
+        state.enemyShots.splice(si, 1);
+      }
+    }
+
+    // --- Pickups ---
+    for (var pki = state.pickups.length - 1; pki >= 0; pki--) {
+      var pk = state.pickups[pki];
+      pk.bob += 0.08;
+      if (aabb(p, pk)) {
+        sfxPickup();
+        if (pk.kind === "tape") {
+          state.nukeCharge = Math.min(100, state.nukeCharge + 35);
+          state.score += 150;
+          addPopup(pk.x + 10, pk.y, "+35% NUKE TAPE", "#f59e0b");
+        } else {
+          p.hp = Math.min(p.maxHp, p.hp + 1);
+          state.score += 100;
+          addPopup(pk.x + 10, pk.y, "03AM COFFEE +1 HP", "#38bdf8");
+        }
+        state.pickups.splice(pki, 1);
+      }
+    }
+
+    // --- Particles & Popups ---
+    for (var pai = state.particles.length - 1; pai >= 0; pai--) {
+      var ptc = state.particles[pai];
+      ptc.x += ptc.vx;
+      ptc.y += ptc.vy;
+      ptc.vy += 0.2;
+      ptc.life--;
+      if (ptc.life <= 0) state.particles.splice(pai, 1);
+    }
+    for (var poi = state.popups.length - 1; poi >= 0; poi--) {
+      var pop = state.popups[poi];
+      pop.y -= 0.7;
+      pop.life--;
+      if (pop.life <= 0) state.popups.splice(poi, 1);
+    }
+  }
+
+  function damagePlayer(msg) {
+    var p = state.player;
+    p.hp--;
+    p.invuln = 65;
+    state.screenShake = 12;
+    sfxHurt();
+    addParticles(p.x + p.w / 2, p.y + p.h / 2, "#ef4444", 12);
+    addPopup(p.x + 15, p.y - 8, msg, "#ef4444");
+    if (p.hp <= 0) {
+      state.phase = "gameover";
+      showEndButtons();
+    }
+  }
+
+  function showEndButtons() {
+    var shareBtn = document.getElementById("btn-share");
+    if (shareBtn) shareBtn.style.display = "inline-block";
+  }
+
+  // --- Rendering ---
+  function drawBackground() {
+    var alarmActive = state.alarm3AMTriggered;
+    var pulse = alarmActive ? (Math.sin(state.tick * 0.14) * 0.5 + 0.5) : 0;
+
+    // Machine room wall gradient
+    ctx.fillStyle = alarmActive
+      ? "rgb(" + Math.floor(18 + pulse * 26) + ", 10, 18)"
+      : "#09101d";
+    ctx.fillRect(0, 0, W, H);
+
+    // Subtle server grid lines
+    ctx.strokeStyle = alarmActive ? "rgba(239,68,68,0.12)" : "rgba(56,189,248,0.08)";
+    ctx.lineWidth = 1;
+    for (var gx = 0; gx < W; gx += 48) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, GROUND_Y); ctx.stroke();
+    }
+    for (var gy = 48; gy < GROUND_Y; gy += 48) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+
+    // Draw spawn portals (3270 windows, pipes, floor hatches)
+    portals.forEach(function (pt) {
+      var isOpen = pt.openTimer > 0 || state.alarm3AMTriggered;
+      if (pt.kind === "window") {
+        ctx.fillStyle = isOpen ? "#450a0a" : "#111c2e";
+        ctx.strokeStyle = isOpen ? "#ef4444" : "#334155";
+        ctx.lineWidth = 2;
+        ctx.fillRect(pt.x - 24, pt.y - 26, 48, 36);
+        ctx.strokeRect(pt.x - 24, pt.y - 26, 48, 36);
+        // Window bars / green or red scanline
+        ctx.fillStyle = isOpen ? "#ef4444" : "#10b981";
+        ctx.fillRect(pt.x - 18, pt.y - 20, 36, 4);
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#94a3b8";
+        ctx.fillText(pt.label, pt.x, pt.y - 31);
+      } else if (pt.kind === "pipe") {
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(pt.x - 18, pt.y - 16, 36, 32);
+        ctx.fillStyle = isOpen ? "#7f1d1d" : "#090d16";
+        ctx.fillRect(pt.x - 10, pt.y - 10, 20, 20);
+      } else if (pt.kind === "hatch") {
+        ctx.fillStyle = isOpen ? "#7f1d1d" : "#1e293b";
+        ctx.fillRect(pt.x - 22, GROUND_Y - 6, 44, 8);
+        ctx.strokeStyle = "#f59e0b";
+        ctx.strokeRect(pt.x - 22, GROUND_Y - 6, 44, 8);
+      }
+    });
+  }
+
+  function drawPlatforms() {
+    platforms.forEach(function (pf, idx) {
+      ctx.fillStyle = idx === 0 ? "#111b2b" : "#1b2b42";
+      ctx.fillRect(pf.x, pf.y, pf.w, pf.h);
+      ctx.fillStyle = idx === 0 ? "#10b981" : "#38bdf8";
+      ctx.fillRect(pf.x, pf.y, pf.w, 3);
+
+      // Server rack blinkenlights on platforms
+      for (var lx = pf.x + 12; lx < pf.x + pf.w - 16; lx += 24) {
+        var on = ((lx + Math.floor(state.tick / 15)) % 48) === 0;
+        ctx.fillStyle = state.alarm3AMTriggered && on ? "#ef4444" : (on ? "#10b981" : "#334155");
+        ctx.fillRect(lx, pf.y + 7, 6, 4);
+      }
+
+      if (idx > 0) {
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#64748b";
+        ctx.fillText(pf.label, pf.x + 6, pf.y + 15);
+      }
+    });
+  }
+
+  function drawPlayer() {
+    var p = state.player;
+    if (p.invuln > 0 && Math.floor(p.invuln / 4) % 2 === 1) return;
+
+    ctx.save();
+    ctx.translate(p.x + p.w / 2, p.y);
+    ctx.scale(p.dir, 1);
+
+    // Gold King COBOL Crown
+    ctx.fillStyle = "#f59e0b";
+    ctx.fillRect(-10, -8, 20, 6);
+    ctx.fillRect(-10, -13, 4, 5);
+    ctx.fillRect(-2, -14, 4, 6);
+    ctx.fillRect(6, -13, 4, 5);
+
+    // Helmet / Head
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(-10, -2, 20, 14);
+    ctx.fillStyle = "#10b981"; // Cyber visor
+    ctx.fillRect(-2, 2, 12, 5);
+
+    // Suit / Armor
+    ctx.fillStyle = "#1e3a8a";
+    ctx.fillRect(-11, 12, 22, 18);
+    ctx.fillStyle = "#f59e0b"; // Tape chest badge
+    ctx.fillRect(-5, 16, 10, 8);
+
+    // Legs (simple walk toggle)
+    var step = Math.abs(p.vx) > 0.5 && p.onGround ? Math.sin(state.tick * 0.4) * 4 : 0;
+    ctx.fillStyle = "#334155";
+    ctx.fillRect(-9, 30, 7, 12 + step);
+    ctx.fillRect(2, 30, 7, 12 - step);
+
+    // Band-Aid Blaster
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(8, 15, 14, 7);
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillRect(19, 14, 5, 9);
+
+    ctx.restore();
+  }
+
+  function drawBandAid(x, y, w, h) {
+    ctx.fillStyle = "#fef3c7";
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = "#ef4444";
+    ctx.fillRect(x + w / 2 - 2, y + 1, 4, h - 2);
+  }
+
+  function drawEnemies() {
+    state.enemies.forEach(function (e) {
+      if (e.parachute) {
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(e.x + 4, e.y); ctx.lineTo(e.x + e.w / 2 - 12, e.y - 14);
+        ctx.moveTo(e.x + e.w - 4, e.y); ctx.lineTo(e.x + e.w / 2 + 12, e.y - 14);
+        ctx.stroke();
+        ctx.fillStyle = e.kind === "JAVA CAT" ? "#fb923c" : "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(e.x + e.w / 2, e.y - 14, 15, Math.PI, 0);
+        ctx.fill();
+      }
+
+      if (e.kind === "JAVA CAT") {
+        // Ginger Java Master Cat with ears, tail & glasses
+        ctx.fillStyle = "#ea580c";
+        ctx.fillRect(e.x, e.y + 4, e.w, e.h - 4);
+        // Cat ears
+        ctx.fillRect(e.x + 2, e.y - 4, 7, 8);
+        ctx.fillRect(e.x + e.w - 9, e.y - 4, 7, 8);
+        // Wagging tail
+        ctx.fillRect(e.vx >= 0 ? e.x - 6 : e.x + e.w, e.y + 12, 6, 4);
+        // Cool nerd visor/eyes
+        ctx.fillStyle = "#fef08a";
+        ctx.fillRect(e.x + 5, e.y + 9, 7, 5);
+        ctx.fillRect(e.x + 18, e.y + 9, 7, 5);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(e.x + 8, e.y + 11, 2, 2);
+        ctx.fillRect(e.x + 21, e.y + 11, 2, 2);
+        // Whiskers / Coffee badge
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(e.x + 10, e.y + 19, 10, 6);
+      } else if (e.kind === "CLOUD BRO") {
+        // Cloud Evangelist in blue suit, shades & tie
+        ctx.fillStyle = "#0284c7";
+        ctx.fillRect(e.x + 2, e.y + 10, e.w - 4, e.h - 10);
+        ctx.fillStyle = "#fde68a"; // Head
+        ctx.fillRect(e.x + 6, e.y, e.w - 12, 11);
+        ctx.fillStyle = "#0f172a"; // Sunglasses
+        ctx.fillRect(e.x + 7, e.y + 3, 7, 4);
+        ctx.fillRect(e.x + 16, e.y + 3, 7, 4);
+        ctx.fillStyle = "#ef4444"; // Red tie
+        ctx.fillRect(e.x + 13, e.y + 12, 4, 12);
+        // Briefcase
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillRect(e.x + e.w - 6, e.y + 18, 8, 8);
+      } else {
+        // Body (S0C7 / S0C4 / U4038)
+        ctx.fillStyle = e.kind === "S0C7" ? "#dc2626" : (e.kind === "S0C4" ? "#9333ea" : "#ea580c");
+        ctx.fillRect(e.x, e.y, e.w, e.h);
+        ctx.strokeStyle = "#fecaca";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(e.x, e.y, e.w, e.h);
+
+        // Angry eyes
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(e.x + 5, e.y + 6, 5, 5);
+        ctx.fillRect(e.x + 18, e.y + 6, 5, 5);
+        ctx.fillStyle = "#000000";
+        ctx.fillRect(e.x + 7, e.y + 8, 2, 2);
+        ctx.fillRect(e.x + 20, e.y + 8, 2, 2);
+      }
+
+      // Error / Enemy label
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = e.kind === "CLOUD BRO" ? "#7dd3fc" : (e.kind === "JAVA CAT" ? "#fed7aa" : "#ffffff");
+      ctx.fillText(e.kind, e.x + e.w / 2, e.y - (e.parachute ? 31 : 4));
+
+      // Visible stuck Band-Aids!
+      for (var p = 0; p < e.patches; p++) {
+        var bx = e.x + 2 + (p % 2) * 11;
+        var by = e.y + 13 + Math.floor(p / 2) * 7;
+        drawBandAid(bx, by, 13, 6);
+      }
+    });
+
+    // Clouds
+    state.clouds.forEach(function (c) {
+      ctx.fillStyle = "#334155";
+      ctx.beginPath();
+      ctx.arc(c.x + 22, c.y + 22, 18, 0, Math.PI * 2);
+      ctx.arc(c.x + 44, c.y + 16, 22, 0, Math.PI * 2);
+      ctx.arc(c.x + 64, c.y + 22, 17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "bold 10px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fca5a5";
+      ctx.fillText(c.label + " [" + c.hp + "]", c.x + c.w / 2, c.y + 24);
+
+      for (var cp = 0; cp < Math.min(3, c.patches); cp++) {
+        drawBandAid(c.x + 14 + cp * 18, c.y + 28, 12, 5);
+      }
+    });
+
+    // Enemy lightning shots
+    state.enemyShots.forEach(function (s) {
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(s.x, s.y, s.w, s.h);
+      ctx.fillStyle = "#ef4444";
+      ctx.fillRect(s.x + 2, s.y + 3, s.w - 4, s.h - 6);
+    });
+  }
+
+  function drawPunchCard(x, y, w, h, rot) {
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2);
+    ctx.rotate(rot);
+    ctx.fillStyle = "#fef9c3";
+    ctx.fillRect(-w / 2, -h / 2, w, h);
+    ctx.strokeStyle = "#ca8a04";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-w / 2, -h / 2, w, h);
+    // Punched holes
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(-w / 2 + 3, -2, 2, 2);
+    ctx.fillRect(-2, -3, 2, 3);
+    ctx.fillRect(3, 0, 2, 3);
+    ctx.restore();
+  }
+
+  function drawTapeReel(x, y, w, h, rot) {
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2);
+    // Trailing magnetic tape ribbon
+    ctx.fillStyle = "#92400e";
+    ctx.fillRect(-w, -2, w, 4);
+    ctx.rotate(rot);
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    ctx.arc(0, 0, w / 2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#0f172a";
+    ctx.beginPath();
+    ctx.arc(-3, 0, 2.5, 0, Math.PI * 2);
+    ctx.arc(3, 0, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPickupsAndBullets() {
+    state.bullets.forEach(function (b) {
+      if (b.kind === "card") {
+        drawPunchCard(b.x, b.y, b.w, b.h, b.rot || 0);
+      } else if (b.kind === "tape") {
+        drawTapeReel(b.x, b.y, b.w, b.h, b.rot || 0);
+      } else {
+        drawBandAid(b.x, b.y, b.w, b.h);
+      }
+    });
+
+    state.pickups.forEach(function (pk) {
+      var by = pk.y + Math.sin(pk.bob) * 4;
+      if (pk.kind === "tape") {
+        ctx.fillStyle = "#f59e0b";
+        ctx.fillRect(pk.x, by, pk.w, pk.h);
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(pk.x + 4, by + 5, 5, 5);
+        ctx.fillRect(pk.x + 13, by + 5, 5, 5);
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fef08a";
+        ctx.fillText("TAPE", pk.x + 11, by - 4);
+      } else {
+        ctx.fillStyle = "#38bdf8";
+        ctx.fillRect(pk.x + 2, by + 4, 16, 16);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(pk.x + 4, by + 6, 12, 3);
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#bae6fd";
+        ctx.fillText("COFFEE", pk.x + 10, by - 2);
+      }
+    });
+
+    state.particles.forEach(function (pt) {
+      ctx.fillStyle = pt.color;
+      ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+    });
+
+    ctx.font = "bold 12px monospace";
+    ctx.textAlign = "center";
+    state.popups.forEach(function (pop) {
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+    });
+  }
+
+  function drawTopClockAndHUD() {
+    // Top center digital alarm clock!
+    var clockStr = formatBatchClock(state.batchMinute);
+    var isDanger = state.alarm3AMTriggered;
+    var blink = isDanger && Math.floor(state.tick / 12) % 2 === 0;
+
+    ctx.fillStyle = "#05080f";
+    ctx.fillRect(W / 2 - 125, 8, 250, 44);
+    ctx.strokeStyle = isDanger ? "#ef4444" : "#38bdf8";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(W / 2 - 125, 8, 250, 44);
+
+    ctx.font = "bold 22px monospace";
+    ctx.textAlign = "center";
+    ctx.fillStyle = isDanger ? (blink ? "#ef4444" : "#fca5a5") : "#38bdf8";
+    ctx.fillText(clockStr, W / 2, 33);
+
+    ctx.font = "bold 10px monospace";
+    ctx.fillStyle = isDanger ? "#fca5a5" : "#94a3b8";
+    ctx.fillText(isDanger ? "03:00 AM ABEND STORM!" : "BATCH WINDOW APPROACHING 03:00 AM", W / 2, 47);
+
+    // Left HUD: HP & Score
+    ctx.textAlign = "left";
+    ctx.font = "bold 13px monospace";
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText("CORE HP:", 16, 26);
+    for (var hi = 0; hi < state.player.maxHp; hi++) {
+      ctx.fillStyle = hi < state.player.hp ? "#10b981" : "#1e293b";
+      ctx.fillRect(88 + hi * 20, 15, 15, 13);
+    }
+    ctx.fillStyle = "#f8fafc";
+    ctx.fillText("SCORE: " + state.score + "  |  PATCH:" + state.patchedTotal + "  CARD:" + state.catsCarded + "  TAPE:" + state.cloudsTaped, 16, 46);
+
+    // Weapon selector bar at top-center under clock
+    var wSlots = [
+      { id: "bandaid", label: "[1] BAND-AID->ABEND", color: "#10b981" },
+      { id: "card",    label: "[2] CARD->CAT",       color: "#fde047" },
+      { id: "tape",    label: "[3] TAPE->CLOUD",     color: "#f59e0b" }
+    ];
+    for (var wi = 0; wi < wSlots.length; wi++) {
+      var sl = wSlots[wi];
+      var sx = W / 2 - 195 + wi * 132;
+      var active = state.weapon === sl.id;
+      ctx.fillStyle = active ? "#1e293b" : "#070b12";
+      ctx.fillRect(sx, 56, 126, 18);
+      ctx.strokeStyle = active ? sl.color : "#334155";
+      ctx.lineWidth = active ? 2 : 1;
+      ctx.strokeRect(sx, 56, 126, 18);
+      ctx.font = "bold 9px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = active ? sl.color : "#64748b";
+      ctx.fillText(sl.label, sx + 63, 68);
+    }
+
+    // Right HUD: NUKE THE CLOUD meter
+    ctx.textAlign = "right";
+    ctx.fillStyle = state.nukeCharge >= 100 ? "#f59e0b" : "#94a3b8";
+    ctx.font = "bold 12px monospace";
+    ctx.fillText(state.nukeCharge >= 100 ? "PRESS [E] NUKE THE CLOUD!" : "NUKE CHARGE: " + state.nukeCharge + "%", W - 16, 24);
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(W - 186, 30, 170, 14);
+    ctx.fillStyle = state.nukeCharge >= 100 ? "#f59e0b" : "#38bdf8";
+    ctx.fillRect(W - 186, 30, 1.7 * state.nukeCharge, 14);
+    ctx.strokeStyle = "#475569";
+    ctx.strokeRect(W - 186, 30, 170, 14);
+  }
+
+  function drawOverlay() {
+    if (state.nukeFlash > 0) {
+      ctx.fillStyle = "rgba(255, 255, 255, " + (state.nukeFlash / 26 * 0.75) + ")";
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    if (state.phase === "title") {
+      ctx.fillStyle = "rgba(5, 8, 15, 0.84)";
+      ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f59e0b";
+      ctx.font = "bold 36px monospace";
+      ctx.fillText("KING COBOL: 03:00 AM BATCH", W / 2, 180);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "15px monospace";
+      ctx.fillText("[1/F] BAND-AID patches S0C7/S0C4   |   [2/G] PUNCH CARD jams JAVA CAT", W / 2, 224);
+      ctx.fillText("[3/H] 9-TRACK TAPE smashes CLOUD BRO & 503 CLOUDS   |   [E] NUKE!", W / 2, 250);
+      ctx.fillStyle = "#ef4444";
+      ctx.font = "bold 16px monospace";
+      ctx.fillText("WARNING: At 03:00 AM ABENDs erupt from EVERY window, pipe & dump hatch.", W / 2, 294);
+      ctx.fillStyle = "#10b981";
+      ctx.font = "bold 20px monospace";
+      ctx.fillText("[ PRESS SPACE / ENTER OR CLICK TO START SHIFT ]", W / 2, 360);
+    } else if (state.phase === "gameover" || state.phase === "win") {
+      ctx.fillStyle = "rgba(5, 8, 15, 0.88)";
+      ctx.fillRect(0, 0, W, H);
+      ctx.textAlign = "center";
+      ctx.fillStyle = state.phase === "win" ? "#10b981" : "#ef4444";
+      ctx.font = "bold 36px monospace";
+      ctx.fillText(
+        state.phase === "win" ? "04:00 AM BATCH GREEN! PARITY 100%" : "MAINFRAME ABEND! S0C7 OVERRUN",
+        W / 2, 170
+      );
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "18px monospace";
+      ctx.fillText("SCORE: " + state.score + "   |   CLOCK: " + formatBatchClock(state.batchMinute), W / 2, 225);
+      ctx.fillStyle = "#fef08a";
+      ctx.fillText("ABENDs Patched: " + state.patchedTotal + "   |   Nuked: " + state.nukedTotal + "   |   Clouds Fixed: " + state.cloudsDestroyed, W / 2, 260);
+      ctx.fillStyle = "#94a3b8";
+      ctx.font = "14px monospace";
+      ctx.fillText("Tired of patching legacy production with Band-Aids? Try CobolIQ CodeTruth.", W / 2, 315);
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "bold 18px monospace";
+      ctx.fillText("[ PRESS ENTER OR CLICK RESTART TO RUN ANOTHER BATCH ]", W / 2, 365);
+    }
+  }
+
+  function render() {
+    ctx.save();
+    if (state.screenShake > 0) {
+      var sx = (Math.random() - 0.5) * state.screenShake;
+      var sy = (Math.random() - 0.5) * state.screenShake;
+      ctx.translate(sx, sy);
+    }
+    drawBackground();
+    drawPlatforms();
+    drawPickupsAndBullets();
+    drawEnemies();
+    drawPlayer();
+    drawTopClockAndHUD();
+    drawOverlay();
+    ctx.restore();
+  }
+
+  function loop() {
+    update();
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  // --- Input & UI Handlers ---
+  window.addEventListener("keydown", function (ev) {
+    keys[ev.code] = true;
+    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].indexOf(ev.code) !== -1) {
+      ev.preventDefault();
+    }
+    if (ev.code === "Digit1") state.weapon = "bandaid";
+    else if (ev.code === "Digit2") state.weapon = "card";
+    else if (ev.code === "Digit3") state.weapon = "tape";
+
+    if (state.phase === "title" && (ev.code === "Space" || ev.code === "Enter")) {
+      ensureAudio();
+      state.phase = "playing";
+    } else if ((state.phase === "gameover" || state.phase === "win") && ev.code === "Enter") {
+      resetGame(true);
+    }
+  });
+
+  window.addEventListener("keyup", function (ev) {
+    keys[ev.code] = false;
+  });
+
+  canvas.addEventListener("mousedown", function () {
+    ensureAudio();
+    if (state.phase === "title") {
+      state.phase = "playing";
+    } else if (state.phase === "playing") {
+      fireWeapon();
+    } else {
+      resetGame(true);
+    }
+  });
+
+  document.getElementById("btn-sound").addEventListener("click", function () {
+    soundEnabled = !soundEnabled;
+    this.textContent = "SOUND: " + (soundEnabled ? "ON" : "OFF");
+  });
+
+  document.getElementById("btn-restart").addEventListener("click", function () {
+    ensureAudio();
+    resetGame(true);
+  });
+
+  document.getElementById("btn-share").addEventListener("click", function () {
+    var msg = "KING COBOL: 03:00 AM Batch Arcade — " +
+      (state.phase === "win" ? "Survived until 04:00 AM!" : "Hit ABEND at " + formatBatchClock(state.batchMinute)) +
+      " Score: " + state.score + " | ABENDs Patched with Band-Aids: " + state.patchedTotal +
+      " | Clouds Nuked: " + state.cloudsDestroyed;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(msg);
+    }
+    var toast = document.getElementById("share-toast");
+    toast.textContent = "Result copied for LinkedIn / X!";
+    setTimeout(function () { toast.textContent = ""; }, 3000);
+  });
+
+  document.querySelectorAll(".touch-btn").forEach(function (btn) {
+    var code = btn.getAttribute("data-key");
+    btn.addEventListener("touchstart", function (ev) {
+      ev.preventDefault();
+      ensureAudio();
+      if (state.phase === "title") state.phase = "playing";
+      keys[code] = true;
+    });
+    btn.addEventListener("touchend", function (ev) {
+      ev.preventDefault();
+      keys[code] = false;
+    });
+  });
+
+  resetGame(false);
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
