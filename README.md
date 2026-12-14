@@ -1,8 +1,10 @@
 # Cobol.iQ = KingCobol: Nuke the Cloud
 
+![King COBOL: Nuke the Cloud](banner.jpg)
+
 **Play against ABENDs and Cats in your browser!**
 
-[Play Live Now](https://coboliqcom.github.io/king-cobol-nuke-the-cloud/) | [Cobol.iQ](https://coboliq.com)
+[Play Live on Cobol.iQ](https://coboliq.com/kingcobol) | [Play on GitHub Pages](https://coboliqcom.github.io/king-cobol-nuke-the-cloud/) | [Cobol.iQ](https://coboliq.com)
 
 ---
 
