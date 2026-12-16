@@ -193,6 +193,17 @@
         <a href="https://github.com/coboliqcom/king-cobol-nuke-the-cloud" target="_blank" rel="noopener noreferrer" style="color:#10b981;text-decoration:none;font-weight:700;">GitHub Source</a>
       </div>
     </div>
+    <div id="telemetry-bar" style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:11px;color:#64748b;letter-spacing:0.04em;">
+      <div>
+        BATCH TELEMETRY &mdash;
+        OPERATORS: <span id="stat-opens" style="color:#cbd5e1;font-weight:700;">--</span> &bull;
+        RUNS: <span id="stat-plays" style="color:#38bdf8;font-weight:700;">--</span> &bull;
+        03:30+ SURVIVED: <span id="stat-0330" style="color:#f59e0b;font-weight:700;">--</span> &bull;
+        04AM WINS: <span id="stat-wins" style="color:#10b981;font-weight:700;">--</span> &bull;
+        NUKES: <span id="stat-nukes" style="color:#f59e0b;font-weight:700;">--</span>
+      </div>
+      <div>No cookies &bull; Anonymous batch counters</div>
+    </div>
   </div>
 
 <script>
@@ -276,9 +287,108 @@
     { x: 710, y: 480, kind: "hatch",  label: "DUMP-02",  openTimer: 0 }
   ];
 
+  // --- Anonymous Batch Telemetry (zero cookies, graceful fallback) ---
+  var TELEMETRY_BASE = "https://abacus.jasoncameron.dev";
+  var TELEMETRY_NS = "coboliqcom_king_cobol_v1";
+  var IS_LIVE_HOST =
+    window.location.hostname === "coboliqcom.github.io" ||
+    window.location.hostname === "coboliq.com";
+  var telemetryValues = {
+    opens: null,
+    plays: null,
+    reach_0330: null,
+    wins: null,
+    overruns: null,
+    nukes: null
+  };
+
+  function renderTelemetryHUD() {
+    var map = [
+      ["stat-opens", telemetryValues.opens],
+      ["stat-plays", telemetryValues.plays],
+      ["stat-0330", telemetryValues.reach_0330],
+      ["stat-wins", telemetryValues.wins],
+      ["stat-nukes", telemetryValues.nukes]
+    ];
+    for (var idx = 0; idx < map.length; idx++) {
+      var el = document.getElementById(map[idx][0]);
+      if (el) {
+        el.textContent = map[idx][1] === null ? "--" : String(map[idx][1]);
+      }
+    }
+  }
+
+  function telemetryFetchJson(url, retriesLeft, onValue) {
+    if (typeof window.fetch !== "function") return;
+    var controller = typeof window.AbortController === "function" ? new window.AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 4000) : null;
+    var opts = { mode: "cors", keepalive: true };
+    if (controller) opts.signal = controller.signal;
+    window.fetch(url, opts)
+      .then(function (res) {
+        if (timer) clearTimeout(timer);
+        if (res.status === 404) return { value: 0 };
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+      })
+      .then(function (data) {
+        if (data && typeof data.value === "number" && typeof onValue === "function") {
+          onValue(data.value >= 0 ? data.value : 0);
+        }
+      })
+      .catch(function () {
+        if (timer) clearTimeout(timer);
+        if (retriesLeft > 0) {
+          setTimeout(function () {
+            telemetryFetchJson(url, retriesLeft - 1, onValue);
+          }, 1200);
+        }
+      });
+  }
+
+  function trackTelemetry(metric) {
+    if (!Object.prototype.hasOwnProperty.call(telemetryValues, metric)) return;
+    if (!IS_LIVE_HOST) return;
+    telemetryFetchJson(TELEMETRY_BASE + "/hit/" + TELEMETRY_NS + "/" + metric, 1, function (val) {
+      telemetryValues[metric] = val;
+      renderTelemetryHUD();
+    });
+  }
+
+  function initTelemetry() {
+    var metrics = ["opens", "plays", "reach_0330", "wins", "nukes"];
+    var openedThisSession = false;
+    try {
+      openedThisSession = window.sessionStorage && window.sessionStorage.getItem("kc_opened_v1") === "1";
+    } catch (_) {
+      openedThisSession = false;
+    }
+
+    if (IS_LIVE_HOST && !openedThisSession) {
+      try {
+        if (window.sessionStorage) window.sessionStorage.setItem("kc_opened_v1", "1");
+      } catch (_) {}
+      trackTelemetry("opens");
+    }
+
+    metrics.forEach(function (metric) {
+      if (metric === "opens" && IS_LIVE_HOST && !openedThisSession) return;
+      telemetryFetchJson(TELEMETRY_BASE + "/info/" + TELEMETRY_NS + "/" + metric, 0, function (val) {
+        telemetryValues[metric] = val;
+        renderTelemetryHUD();
+      });
+    });
+  }
+
   // --- Game State ---
   var keys = {};
   var state = null;
+
+  function startShift() {
+    if (!state || state.phase === "playing") return;
+    state.phase = "playing";
+    trackTelemetry("plays");
+  }
 
   function resetGame(autoStart) {
     state = {
@@ -288,6 +398,8 @@
       // At 03:00 AM (minute 15) the storm triggers!
       batchMinute: 0,
       alarm3AMTriggered: false,
+      reached0330Triggered: false,
+      endTracked: false,
       alarmFlash: 0,
       screenShake: 0,
       nukeFlash: 0,
@@ -480,6 +592,7 @@
     state.clouds = [];
     state.enemyShots = [];
 
+    trackTelemetry("nukes");
     addPopup(W / 2, 190, "CODETRUTH NUKE! -" + cleared + " ABENDS", "#6ee7b7");
   }
 
@@ -515,11 +628,21 @@
       spawnCloud();
     }
 
+    // Milestone tracking at 03:30 AM (minute 45)
+    if (state.batchMinute >= 45 && !state.reached0330Triggered) {
+      state.reached0330Triggered = true;
+      trackTelemetry("reach_0330");
+    }
+
     // Shift survival win condition at 04:00 AM (minute 75)
     if (state.batchMinute >= 75) {
       state.phase = "win";
       state.score += 1000;
       sfxPickup();
+      if (!state.endTracked) {
+        state.endTracked = true;
+        trackTelemetry("wins");
+      }
       showEndButtons();
       return;
     }
@@ -868,8 +991,12 @@
     sfxHurt();
     addParticles(p.x + p.w / 2, p.y + p.h / 2, "#ef4444", 12);
     addPopup(p.x + 15, p.y - 8, msg, "#ef4444");
-    if (p.hp <= 0) {
+    if (p.hp <= 0 && state.phase === "playing") {
       state.phase = "gameover";
+      if (!state.endTracked) {
+        state.endTracked = true;
+        trackTelemetry("overruns");
+      }
       showEndButtons();
     }
   }
@@ -1344,9 +1471,10 @@
 
     if (state.phase === "title" && (ev.code === "Space" || ev.code === "Enter")) {
       ensureAudio();
-      state.phase = "playing";
+      startShift();
     } else if ((state.phase === "gameover" || state.phase === "win") && ev.code === "Enter") {
       resetGame(true);
+      trackTelemetry("plays");
     }
   });
 
@@ -1357,11 +1485,12 @@
   canvas.addEventListener("mousedown", function () {
     ensureAudio();
     if (state.phase === "title") {
-      state.phase = "playing";
+      startShift();
     } else if (state.phase === "playing") {
       fireWeapon();
     } else {
       resetGame(true);
+      trackTelemetry("plays");
     }
   });
 
@@ -1373,6 +1502,7 @@
   document.getElementById("btn-restart").addEventListener("click", function () {
     ensureAudio();
     resetGame(true);
+    trackTelemetry("plays");
   });
 
   document.getElementById("btn-share").addEventListener("click", function () {
@@ -1393,7 +1523,7 @@
     btn.addEventListener("touchstart", function (ev) {
       ev.preventDefault();
       ensureAudio();
-      if (state.phase === "title") state.phase = "playing";
+      if (state.phase === "title") startShift();
       keys[code] = true;
     });
     btn.addEventListener("touchend", function (ev) {
@@ -1403,6 +1533,7 @@
   });
 
   resetGame(false);
+  initTelemetry();
   requestAnimationFrame(loop);
 })();
 </script>
