@@ -147,7 +147,7 @@
     <div class="top-hud">
       <div>
         <div class="brand-title">KING COBOL: 03:00 AM BATCH &mdash; NUKE THE CLOUD</div>
-        <div class="brand-sub">[1/F] Band-Aids vs ABENDs &bull; [2/G] Punch Cards vs Java Cat &bull; [3/H] 9-Track Tape vs Cloud</div>
+        <div class="brand-sub">[1/F] Band-Aids vs ABENDs &bull; [2/G] Punch Cards vs Java Cat &bull; [3/H] 9-Track Tape vs Cloud &bull; Grab LAUNCHER (or 3x Coffee) for [4/R] Line Rocket</div>
       </div>
       <div class="hud-controls">
         <button type="button" class="hud-btn" id="btn-sound">SOUND: ON</button>
@@ -170,6 +170,7 @@
         <button type="button" class="touch-btn" data-key="KeyF">PATCH</button>
         <button type="button" class="touch-btn" data-key="KeyG">CARD</button>
         <button type="button" class="touch-btn" data-key="KeyH">TAPE</button>
+        <button type="button" class="touch-btn" data-key="KeyR" style="border-color:#ef4444;color:#fca5a5;">ROCKET</button>
         <button type="button" class="touch-btn nuke" data-key="KeyE">NUKE</button>
       </div>
     </div>
@@ -178,7 +179,7 @@
       <div>
         <span class="kbd">A</span>/<span class="kbd">D</span> Move &nbsp;
         <span class="kbd">SPACE</span> Jump &nbsp;
-        <span class="kbd">1</span>/<span class="kbd">2</span>/<span class="kbd">3</span> or <span class="kbd">F</span>/<span class="kbd">G</span>/<span class="kbd">H</span> (Band-Aid / Card / Tape) &nbsp;
+        <span class="kbd">1</span>-<span class="kbd">4</span> or <span class="kbd">F</span>/<span class="kbd">G</span>/<span class="kbd">H</span>/<span class="kbd">R</span> (Band-Aid / Card / Tape / Rocket) &nbsp;
         <span class="kbd">E</span> NUKE
       </div>
       <div id="share-toast" style="color:#10b981;font-weight:700;"></div>
@@ -262,6 +263,15 @@
   function sfxNuke() {
     beep(140, 0.35, "sawtooth", 0.14);
     setTimeout(function () { beep(90, 0.45, "square", 0.14); }, 120);
+  }
+  function sfxRocket() {
+    beep(180, 0.18, "sawtooth", 0.12);
+    setTimeout(function () { beep(360, 0.16, "square", 0.09); }, 50);
+  }
+  function sfxRocketUnlock() {
+    beep(660, 0.08, "triangle", 0.09);
+    setTimeout(function () { beep(880, 0.08, "triangle", 0.09); }, 70);
+    setTimeout(function () { beep(1320, 0.14, "triangle", 0.10); }, 140);
   }
   function sfxHurt() { beep(130, 0.18, "sawtooth", 0.11); }
 
@@ -409,7 +419,9 @@
       nukedTotal: 0,
       cloudsDestroyed: 0,
       nukeCharge: 35, // 100 = ready to NUKE THE CLOUD
-      weapon: "bandaid", // "bandaid" | "card" | "tape"
+      coffeeCount: 0, // 3 coffees spawn a Multigun Rocket Launcher pickup
+      rocketAmmo: 0,
+      weapon: "bandaid", // "bandaid" | "card" | "tape" | "rocket"
       catsCarded: 0,
       cloudsTaped: 0,
 
@@ -425,7 +437,8 @@
         hp: 5,
         maxHp: 5,
         invuln: 0,
-        shootCd: 0
+        shootCd: 0,
+        rocketCd: 0
       },
 
       bullets: [],
@@ -544,10 +557,23 @@
     });
   }
 
+  function spawnLauncherOnPlatform() {
+    var pf = platforms[1 + Math.floor(Math.random() * (platforms.length - 1))];
+    var hasLauncher = state.pickups.some(function (pk) { return pk.kind === "launcher"; });
+    if (!hasLauncher) {
+      spawnPickup("launcher", pf.x + 25 + Math.random() * (pf.w - 50), pf.y - 26);
+      addPopup(W / 2, 110, "MULTIGUN LAUNCHER SPAWNED!", "#fca5a5");
+    }
+  }
+
   function fireWeapon(weaponOverride) {
     var p = state.player;
-    if (p.shootCd > 0) return;
     var wKind = weaponOverride || state.weapon;
+    if (wKind === "rocket") {
+      fireRocket();
+      return;
+    }
+    if (p.shootCd > 0) return;
     p.shootCd = wKind === "tape" ? 18 : (wKind === "card" ? 12 : 10);
     var sizeW = wKind === "tape" ? 18 : (wKind === "card" ? 16 : 14);
     var sizeH = wKind === "tape" ? 18 : (wKind === "card" ? 10 : 7);
@@ -566,6 +592,31 @@
     if (wKind === "card") beep(920, 0.05, "triangle", 0.06);
     else if (wKind === "tape") beep(310, 0.09, "sawtooth", 0.07);
     else sfxShoot();
+  }
+
+  function fireRocket() {
+    var p = state.player;
+    if (state.rocketAmmo <= 0 || p.rocketCd > 0) return;
+    state.rocketAmmo--;
+    p.rocketCd = 18;
+    state.screenShake = Math.max(state.screenShake, 6);
+    state.bullets.push({
+      kind: "rocket",
+      x: p.x + (p.dir > 0 ? p.w + 4 : -40),
+      y: p.y + 8,
+      w: 36,
+      h: 22,
+      vx: p.dir * 16.5,
+      vy: 0,
+      dir: p.dir,
+      life: 90,
+      rot: 0
+    });
+    sfxRocket();
+    addPopup(p.x + p.w / 2, p.y - 10, "MULTIGUN ROCKET!", "#ef4444");
+    if (state.rocketAmmo === 0 && state.weapon === "rocket") {
+      state.weapon = "bandaid";
+    }
   }
 
   function triggerNuke() {
@@ -672,15 +723,21 @@
       spawnCloud();
     }
 
-    if (state.tick % 240 === 0 && state.pickups.length < 4) {
+    if (state.tick % 210 === 0 && state.pickups.length < 5) {
       var pf = platforms[1 + Math.floor(Math.random() * (platforms.length - 1))];
-      spawnPickup(Math.random() < 0.7 ? "tape" : "coffee", pf.x + 25 + Math.random() * (pf.w - 50), pf.y - 26);
+      spawnPickup(Math.random() < 0.52 ? "tape" : "coffee", pf.x + 25 + Math.random() * (pf.w - 50), pf.y - 26);
+    }
+
+    // Spawn collectible Multigun Rocket Launcher on upper platforms periodically
+    if ((state.tick === 240 || (state.tick > 240 && state.tick % 720 === 0)) && state.rocketAmmo === 0) {
+      spawnLauncherOnPlatform();
     }
 
     // --- Player Physics ---
     var p = state.player;
     if (p.invuln > 0) p.invuln--;
     if (p.shootCd > 0) p.shootCd--;
+    if (p.rocketCd > 0) p.rocketCd--;
 
     var moveL = keys.ArrowLeft || keys.KeyA;
     var moveR = keys.ArrowRight || keys.KeyD;
@@ -703,6 +760,9 @@
     }
     if (keys.KeyH) {
       fireWeapon("tape");
+    }
+    if (keys.KeyR || keys.Digit4) {
+      fireRocket();
     }
     if (keys.KeyE || keys.KeyK || keys.ShiftLeft) {
       triggerNuke();
@@ -728,7 +788,7 @@
       }
     }
 
-    // --- Player Projectiles (Band-Aid / Punch Card / 9-Track Tape) ---
+    // --- Player Projectiles (Band-Aid / Punch Card / 9-Track Tape / Coffee Rocket) ---
     for (var bi = state.bullets.length - 1; bi >= 0; bi--) {
       var b = state.bullets[bi];
       b.x += b.vx;
@@ -736,14 +796,35 @@
       b.rot = (b.rot || 0) + 0.35;
       b.life--;
       var hit = false;
+      var isRocket = (b.kind === "rocket");
+
+      if (isRocket && state.tick % 2 === 0) {
+        var tailX = b.dir > 0 ? b.x : b.x + b.w;
+        addParticles(tailX, b.y + b.h / 2, Math.random() < 0.5 ? "#f59e0b" : "#ef4444", 2);
+      }
 
       for (var ei = state.enemies.length - 1; ei >= 0; ei--) {
         var e = state.enemies[ei];
         if (aabb(b, e)) {
-          hit = true;
           var isAbend = (e.kind === "S0C7" || e.kind === "S0C4" || e.kind === "U4038");
           var isCat = (e.kind === "JAVA CAT");
           var isCloudBro = (e.kind === "CLOUD BRO");
+
+          if (isRocket) {
+            // Line-piercing rocket instantly clears every ABEND, cat, and cloud bro on its row!
+            sfxKill();
+            if (isCat) state.catsCarded++;
+            else if (isCloudBro) state.cloudsTaped++;
+            else state.patchedTotal++;
+            state.score += 200;
+            state.nukeCharge = Math.min(100, state.nukeCharge + 10);
+            addParticles(e.x + e.w / 2, e.y + e.h / 2, "#ef4444", 14);
+            addPopup(e.x + 14, e.y, "ROCKET +200", "#fb923c");
+            state.enemies.splice(ei, 1);
+            continue;
+          }
+
+          hit = true;
 
           var effective =
             (b.kind === "bandaid" && isAbend) ||
@@ -794,19 +875,27 @@
       }
 
       if (!hit) {
+        if (isRocket) {
+          for (var si2 = state.enemyShots.length - 1; si2 >= 0; si2--) {
+            if (aabb(b, state.enemyShots[si2])) {
+              addParticles(state.enemyShots[si2].x + 5, state.enemyShots[si2].y + 8, "#f59e0b", 4);
+              state.enemyShots.splice(si2, 1);
+            }
+          }
+        }
         for (var ci = state.clouds.length - 1; ci >= 0; ci--) {
           var cl = state.clouds[ci];
           if (aabb(b, cl)) {
-            hit = true;
-            if (b.kind !== "tape") {
+            if (!isRocket) hit = true;
+            if (!isRocket && b.kind !== "tape") {
               beep(180, 0.05, "sine", 0.04);
               addParticles(b.x, b.y, "#94a3b8", 4);
               addPopup(cl.x + 42, cl.y + 42, "USE [3/H] TAPE!", "#f59e0b");
               break;
             }
-            cl.hp--;
+            cl.hp -= isRocket ? 3 : 1;
             cl.patches++;
-            addParticles(b.x, b.y, "#f59e0b", 8);
+            addParticles(b.x, b.y, isRocket ? "#ef4444" : "#f59e0b", 8);
             if (cl.hp <= 0) {
               sfxKill();
               state.cloudsDestroyed++;
@@ -819,12 +908,12 @@
             } else {
               sfxBandAid();
             }
-            break;
+            if (!isRocket) break;
           }
         }
       }
 
-      if (hit || b.life <= 0 || b.x < -30 || b.x > W + 30) {
+      if (hit || b.life <= 0 || b.x < -50 || b.x > W + 50) {
         state.bullets.splice(bi, 1);
       }
     }
@@ -967,10 +1056,24 @@
           state.nukeCharge = Math.min(100, state.nukeCharge + 35);
           state.score += 150;
           addPopup(pk.x + 10, pk.y, "+35% NUKE TAPE", "#f59e0b");
+        } else if (pk.kind === "launcher") {
+          state.rocketAmmo += 3;
+          state.weapon = "rocket";
+          state.score += 250;
+          sfxRocketUnlock();
+          addPopup(pk.x + 12, pk.y - 10, "MULTIGUN ROCKET x3 [4/R]!", "#ef4444");
         } else {
           p.hp = Math.min(p.maxHp, p.hp + 1);
           state.score += 100;
-          addPopup(pk.x + 10, pk.y, "03AM COFFEE +1 HP", "#38bdf8");
+          state.coffeeCount++;
+          if (state.coffeeCount >= 3) {
+            state.coffeeCount = 0;
+            spawnLauncherOnPlatform();
+            sfxRocketUnlock();
+            addPopup(pk.x + 10, pk.y - 10, "3x COFFEE -> LAUNCHER ON DECK!", "#fb923c");
+          } else {
+            addPopup(pk.x + 10, pk.y, "COFFEE (" + state.coffeeCount + "/3) +1 HP", "#38bdf8");
+          }
         }
         state.pickups.splice(pki, 1);
       }
@@ -1284,9 +1387,38 @@
     ctx.restore();
   }
 
+  function drawRocket(x, y, w, h, dir) {
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2);
+    ctx.scale(dir >= 0 ? 1 : -1, 1);
+    // Exhaust flame
+    ctx.fillStyle = Math.floor(state.tick / 2) % 2 === 0 ? "#f59e0b" : "#fde047";
+    ctx.fillRect(-w / 2 - 10, -4, 12, 8);
+    // Fins
+    ctx.fillStyle = "#dc2626";
+    ctx.fillRect(-w / 2, -h / 2, 10, 5);
+    ctx.fillRect(-w / 2, h / 2 - 5, 10, 5);
+    // Body
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(-w / 2 + 2, -6, w - 12, 12);
+    ctx.fillStyle = "#38bdf8";
+    ctx.fillRect(-6, -3, 12, 6);
+    // Warhead nose cone
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.moveTo(w / 2 - 10, -7);
+    ctx.lineTo(w / 2 + 2, 0);
+    ctx.lineTo(w / 2 - 10, 7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawPickupsAndBullets() {
     state.bullets.forEach(function (b) {
-      if (b.kind === "card") {
+      if (b.kind === "rocket") {
+        drawRocket(b.x, b.y, b.w, b.h, b.dir || 1);
+      } else if (b.kind === "card") {
         drawPunchCard(b.x, b.y, b.w, b.h, b.rot || 0);
       } else if (b.kind === "tape") {
         drawTapeReel(b.x, b.y, b.w, b.h, b.rot || 0);
@@ -1307,6 +1439,20 @@
         ctx.textAlign = "center";
         ctx.fillStyle = "#fef08a";
         ctx.fillText("TAPE", pk.x + 11, by - 4);
+      } else if (pk.kind === "launcher") {
+        ctx.fillStyle = "#7f1d1d";
+        ctx.fillRect(pk.x - 3, by + 2, 28, 18);
+        ctx.strokeStyle = "#f59e0b";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(pk.x - 3, by + 2, 28, 18);
+        ctx.fillStyle = "#e2e8f0";
+        ctx.fillRect(pk.x + 1, by + 7, 14, 7);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(pk.x + 15, by + 6, 7, 9);
+        ctx.font = "bold 9px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#fca5a5";
+        ctx.fillText("ROCKET", pk.x + 11, by - 3);
       } else {
         ctx.fillStyle = "#38bdf8";
         ctx.fillRect(pk.x + 2, by + 4, 16, 16);
@@ -1367,23 +1513,24 @@
 
     // Weapon selector bar at top-center under clock
     var wSlots = [
-      { id: "bandaid", label: "[1] BAND-AID->ABEND", color: "#10b981" },
-      { id: "card",    label: "[2] CARD->CAT",       color: "#fde047" },
-      { id: "tape",    label: "[3] TAPE->CLOUD",     color: "#f59e0b" }
+      { id: "bandaid", label: "[1] BAND-AID", color: "#10b981" },
+      { id: "card",    label: "[2] CARD->CAT", color: "#fde047" },
+      { id: "tape",    label: "[3] TAPE->CLD", color: "#f59e0b" },
+      { id: "rocket",  label: state.rocketAmmo > 0 ? "[4/R] ROCKET x" + state.rocketAmmo : "[4] NEED DROP", color: "#ef4444" }
     ];
     for (var wi = 0; wi < wSlots.length; wi++) {
       var sl = wSlots[wi];
-      var sx = W / 2 - 195 + wi * 132;
+      var sx = W / 2 - 237 + wi * 120;
       var active = state.weapon === sl.id;
       ctx.fillStyle = active ? "#1e293b" : "#070b12";
-      ctx.fillRect(sx, 56, 126, 18);
-      ctx.strokeStyle = active ? sl.color : "#334155";
+      ctx.fillRect(sx, 56, 114, 18);
+      ctx.strokeStyle = active ? sl.color : (sl.id === "rocket" && state.rocketAmmo > 0 ? "#991b1b" : "#334155");
       ctx.lineWidth = active ? 2 : 1;
-      ctx.strokeRect(sx, 56, 126, 18);
+      ctx.strokeRect(sx, 56, 114, 18);
       ctx.font = "bold 9px monospace";
       ctx.textAlign = "center";
-      ctx.fillStyle = active ? sl.color : "#64748b";
-      ctx.fillText(sl.label, sx + 63, 68);
+      ctx.fillStyle = active ? sl.color : (sl.id === "rocket" && state.rocketAmmo > 0 ? "#fca5a5" : "#64748b");
+      ctx.fillText(sl.label, sx + 57, 68);
     }
 
     // Right HUD: NUKE THE CLOUD meter
@@ -1397,6 +1544,22 @@
     ctx.fillRect(W - 186, 30, 1.7 * state.nukeCharge, 14);
     ctx.strokeStyle = "#475569";
     ctx.strokeRect(W - 186, 30, 170, 14);
+
+    // Coffee -> Launcher drop & Multigun ammo indicator under NUKE CHARGE
+    var rocketReady = state.rocketAmmo > 0;
+    ctx.fillStyle = rocketReady ? "#2a0e12" : "#070b12";
+    ctx.fillRect(W - 186, 50, 170, 20);
+    ctx.strokeStyle = rocketReady ? "#ef4444" : "#334155";
+    ctx.lineWidth = rocketReady ? 2 : 1;
+    ctx.strokeRect(W - 186, 50, 170, 20);
+    for (var ci3 = 0; ci3 < 3; ci3++) {
+      ctx.fillStyle = ci3 < state.coffeeCount ? "#38bdf8" : "#1e293b";
+      ctx.fillRect(W - 180 + ci3 * 12, 55, 9, 10);
+    }
+    ctx.font = "bold 9px monospace";
+    ctx.textAlign = "right";
+    ctx.fillStyle = rocketReady ? "#fca5a5" : "#94a3b8";
+    ctx.fillText(rocketReady ? "[4/R] MULTIGUN x" + state.rocketAmmo : "COFFEE " + state.coffeeCount + "/3->DROP", W - 21, 63);
   }
 
   function drawOverlay() {
@@ -1416,12 +1579,15 @@
       ctx.font = "15px monospace";
       ctx.fillText("[1/F] BAND-AID patches S0C7/S0C4   |   [2/G] PUNCH CARD jams JAVA CAT", W / 2, 224);
       ctx.fillText("[3/H] 9-TRACK TAPE smashes CLOUD BRO & 503 CLOUDS   |   [E] NUKE!", W / 2, 250);
+      ctx.fillStyle = "#fca5a5";
+      ctx.font = "bold 14px monospace";
+      ctx.fillText("Grab LAUNCHER drop (or 3x COFFEE) -> [4/R] MULTIGUN ROCKET pierces ABENDs & Cats!", W / 2, 274);
       ctx.fillStyle = "#ef4444";
       ctx.font = "bold 16px monospace";
-      ctx.fillText("WARNING: At 03:00 AM ABENDs erupt from EVERY window, pipe & dump hatch.", W / 2, 294);
+      ctx.fillText("WARNING: At 03:00 AM ABENDs erupt from EVERY window, pipe & dump hatch.", W / 2, 310);
       ctx.fillStyle = "#10b981";
       ctx.font = "bold 20px monospace";
-      ctx.fillText("[ PRESS SPACE / ENTER OR CLICK TO START SHIFT ]", W / 2, 360);
+      ctx.fillText("[ PRESS SPACE / ENTER OR CLICK TO START SHIFT ]", W / 2, 368);
     } else if (state.phase === "gameover" || state.phase === "win") {
       ctx.fillStyle = "rgba(5, 8, 15, 0.88)";
       ctx.fillRect(0, 0, W, H);
@@ -1478,6 +1644,8 @@
     if (ev.code === "Digit1") state.weapon = "bandaid";
     else if (ev.code === "Digit2") state.weapon = "card";
     else if (ev.code === "Digit3") state.weapon = "tape";
+    else if (ev.code === "Digit4" && state.rocketAmmo > 0) { state.weapon = "rocket"; fireRocket(); }
+    else if (ev.code === "KeyR" && state.phase === "playing") fireRocket();
 
     if (state.phase === "title" && (ev.code === "Space" || ev.code === "Enter")) {
       ensureAudio();
