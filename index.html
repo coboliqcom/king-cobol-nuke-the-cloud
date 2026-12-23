@@ -713,6 +713,7 @@
     if (p.x < 6) p.x = 6;
     if (p.x + p.w > W - 6) p.x = W - 6 - p.w;
 
+    var preLandVy = p.vy;
     var prevBottom = p.y + p.h;
     p.y += p.vy;
     p.onGround = false;
@@ -876,6 +877,7 @@
       }
 
       en.vy = en.parachute ? 1.85 : Math.min(11, en.vy + 0.48);
+      var enPrevTop = en.y;
       var enPrevBottom = en.y + en.h;
       en.y += en.vy;
 
@@ -893,11 +895,19 @@
       if (en.x + en.w >= W - 6) { en.x = W - 6 - en.w; en.vx = -Math.abs(en.vx); }
 
       if (p.invuln === 0 && aabb(p, en)) {
-        // Stomping a heavily band-aided enemy clears it!
-        if (p.vy > 1 && p.y + p.h - p.vy <= en.y + 12) {
+        // Stomp check uses pre-clamp velocity and pre-step bounds so fast falls
+        // onto platform enemies or jumping S0C4s count as a stomp instead of a hit.
+        var enStompLimit = enPrevTop + Math.max(18, Math.round(en.h * 0.68));
+        var isFallingStomp = preLandVy > 0.75 &&
+          (prevBottom <= enStompLimit || (p.y + p.h) <= en.y + Math.round(en.h * 0.6));
+        if (isFallingStomp) {
+          p.y = Math.min(p.y, en.y - p.h);
           p.vy = -9.5;
+          p.invuln = Math.max(p.invuln, 6);
           sfxKill();
-          state.patchedTotal++;
+          if (en.kind === "JAVA CAT") state.catsCarded++;
+          else if (en.kind === "CLOUD BRO") state.cloudsTaped++;
+          else state.patchedTotal++;
           state.score += 120;
           state.nukeCharge = Math.min(100, state.nukeCharge + 10);
           addParticles(en.x + 14, en.y + 14, "#10b981", 10);
